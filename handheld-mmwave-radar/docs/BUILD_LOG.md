@@ -1,0 +1,74 @@
+# Build Log
+
+## 2026-12-26 — Viewer bring-up complete
+
+- Installed Arduino IDE and added Espressif's board index URL.
+- Installed **esp32 by Espressif Systems 3.3.11**. Declined the
+  offered core v4.0.0 because Waveshare's examples target 3.3.11.
+  Note the board rename: core 3.3.11 calls it
+  **ESP32S3 Dev Module**; core 4.0.0 calls it ESP32-S3 Dev Board.
+- Copied Waveshare's bundled libraries, including `board_config`,
+  into `~/Documents/Arduino/libraries`. This fixed the
+  `pin_config.h: No such file or directory` compile error.
+  Declined library updates to keep Waveshare's bundled versions.
+- Selected ESP32S3 Dev Module on the viewer's USB serial port with
+  OPI PSRAM (Pseudo-Static Random-Access Memory), 16 MB flash,
+  16M partition scheme, and USB CDC (Communications Device Class)
+  On Boot enabled.
+- Flashed Waveshare's `01_HelloWorld` example unchanged:
+  **working** — colourful Hello World text on the round display.
+- Flashed the MAC (Media Access Control) reader sketch and recorded
+  the viewer's STA (station) MAC address locally for ESP-NOW pairing.
+  The real address is intentionally not published in this repository.
+- Confirmed the 10,000 mAh (milliamp-hour) USB
+  (Universal Serial Bus) power bank for the sensor pod is in hand.
+
+Next: radar draw engine with demo dots, or one-sensor pod serial test.
+
+## 2026-12-17 — Viewer arrived
+
+- Waveshare ESP32-S3-Touch-AMOLED-1.75C arrived; all other parts were
+  already in hand.
+- Stock screen lights up and touch works.
+- Fixed a decoding bug in the pod serial test before first use:
+  LD2450 X/Y/speed are sign-magnitude with an inverted sign bit, not
+  two's-complement integers. Verified against the Hi-Link manual
+  example frame (x −782, y +1713, speed −16).
+- Updated the build sheet from the earlier 2.16-inch / 480×480 plan to
+  the actual 1.75C: 466×466 display, 203-pixel radar radius.
+
+## 2026-11-04 — Parts arriving
+
+- All parts except the Waveshare viewer had arrived.
+
+## 2026-10-19 — Viewer chosen
+
+- Locked the display choice: Waveshare ESP32-S3-Touch-AMOLED-1.75C,
+  ordered directly from Waveshare rather than Amazon.
+- Corrected an earlier mistake: the 2.16-inch Waveshare AMOLED is
+  square (480×480), not round. The round option is the 1.75C
+  (466×466).
+
+## 2026-10-17 — Split architecture decided
+
+- Two devices: handheld AMOLED viewer plus a stationary sensor pod.
+- Pod uses three HLK-LD2450 sensors at 120° spacing for 360°
+  coverage, read by one ESP32-S3 plus an SC16IS752 dual-UART
+  (Universal Asynchronous Receiver-Transmitter) expander.
+- Pod and viewer communicate over ESP-NOW using onboard antennas;
+  no external antenna purchase needed.
+- Display rules set: constant data refresh, 1.5-second visual pulse
+  gating dot visibility, Thermal hot-to-cold trails replacing the
+  Ghost White theme, status ring wrapping the display circumference,
+  and a true-north arrow requiring an external magnetometer.
+
+## 2026-10-15 — Project started
+
+- Inspired by a heartbeat-sensor video and the Call of Duty:
+  Modern Warfare 2 heartbeat-sensor prop.
+- Assessed the video's through-wall heartbeat claim as not credible
+  with this class of hardware: 24–60 GHz mmWave (millimetre-wave)
+  does not pass through walls cleanly, and the likely real sensor
+  (HLK-LD2450) tracks position, not heartbeat.
+- Scope set honestly: same-room, consenting-people position tracking
+  demo and learning project. Not a medical device.

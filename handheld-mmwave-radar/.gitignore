@@ -1,0 +1,22 @@
+# Local device config — never commit real addresses or credentials
+config_local.h
+secrets.h
+
+# Arduino build output
+build/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
