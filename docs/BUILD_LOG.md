@@ -1,5 +1,20 @@
 # Build Log
 
+## 2026-12-26 — Radar draw engine working (milestone)
+
+- Thermal theme chosen from four rendered examples.
+- Direct shape-by-shape drawing to the panel ran at 2 fps: flashing
+  dots, dashed trails, invisible green overlay. Root cause was
+  hundreds of individual drawing operations per frame.
+- Fix: render each frame into a PSRAM framebuffer and send it to the
+  panel as one image transfer. Motion became smooth immediately.
+- Final behaviour: green sweep expands over 5.0 seconds; each dot
+  pulses white-hot when the sweep crosses its distance, then cools
+  through yellow/orange/red and disappears before the next sweep;
+  trails fade with their dot; blended glow with no hard outline;
+  faded dots are not drawn, so the green grid stays constant.
+- Michael's verdict: "this is perfect."
+
 ## 2026-12-26 — Viewer bring-up complete
 
 - Installed Arduino IDE and added Espressif's board index URL.

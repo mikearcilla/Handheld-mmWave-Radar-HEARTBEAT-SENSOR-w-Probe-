@@ -1,7 +1,12 @@
-# Handheld mmWave Radar
+# Handheld mmWave Radar — “Heartbeat Sensor” with Probe
 
-A split handheld radar display inspired by the heartbeat-sensor prop from
-Call of Duty: Modern Warfare 2 — built with real 24 GHz mmWave
+I wanted to build a “heartbeat sensor” from Modern Warfare 2, but ended
+up building something a little different. In theory, the radar probe
+will be able to detect up to 9 people in a 360° view — three sensors,
+each tracking up to three targets, fused into one display. Real-world
+ghost targets and seam duplicates will decide how close to 9 it gets.
+
+A split handheld radar display built with real 24 GHz mmWave
 (millimetre-wave) position-tracking hardware.
 
 > **Honest scope:** this is a same-room position tracker and learning/demo
@@ -58,7 +63,7 @@ is required.
 - [x] Arduino toolchain installed and configured
 - [x] Waveshare `01_HelloWorld` example flashed successfully
 - [x] Viewer MAC (Media Access Control) address read for ESP-NOW pairing
-- [ ] Radar draw engine with demo dots
+- [x] Radar draw engine with demo dots (thermal theme, sweep-reveal fade)
 - [ ] One LD2450 wired to the pod and verified over serial
 - [ ] Pod-to-viewer ESP-NOW link with one sensor
 - [ ] Three-sensor 360° fusion
