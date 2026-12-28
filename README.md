@@ -64,7 +64,7 @@ is required.
 - [x] Waveshare `01_HelloWorld` example flashed successfully
 - [x] Viewer MAC (Media Access Control) address read for ESP-NOW pairing
 - [x] Radar draw engine with demo dots (thermal theme, sweep-reveal fade)
-- [ ] One LD2450 wired to the pod and verified over serial
+- [x] One LD2450 wired to the pod and verified over serial
 - [ ] Pod-to-viewer ESP-NOW link with one sensor
 - [ ] Three-sensor 360° fusion
 - [ ] Magnetometer and true-north arrow

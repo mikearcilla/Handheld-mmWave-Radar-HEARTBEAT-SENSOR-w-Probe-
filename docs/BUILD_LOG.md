@@ -1,5 +1,24 @@
 # Build Log
 
+## 2026-12-27 — One LD2450 live on the pod (milestone)
+
+- Sensor arrived without the JST ZH 1.5 mm 4-pin pigtail cable, so a
+  harness was soldered to the socket legs. Confirmed pin order on the
+  module: 5V, RX, TX, GND. The black header on the other side is a
+  factory debug header (3.3V/PA9/GND/RX/TX/DP/DM) — do not power from it.
+- Wiring: LD2450 5V/GND to DevKit 5V/GND, TX to GPIO18, RX to GPIO17.
+- Pod board turned out to be an 8 MB flash variant (boot log:
+  `Detected size(8192k)`), not 16 MB. Viewer's 16 MB settings
+  crash-looped it. Pod settings: Flash 8MB, Partition
+  "8M with spiffs (3MB APP/1.5MB SPIFFS)", USB CDC On Boot Disabled
+  (otherwise Serial goes to the native USB port and the UART port
+  shows only the boot log). USB/UART port labels on this board are
+  swapped versus the reference diagram — trust the silkscreen.
+- Result: live target frames at 10 Hz over serial, e.g.
+  `T1: x=-236mm y=424mm dist=485mm angle=-29.1deg speed=0cm/s`,
+  plus a far target around 7.2 m. Sign-magnitude decoding confirmed
+  on real hardware.
+
 ## 2026-12-26 — Radar draw engine working (milestone)
 
 - Thermal theme chosen from four rendered examples.
