@@ -1,5 +1,20 @@
 # Build Log
 
+## 2026-12-27 — First live dot on the handheld (milestone)
+
+- Pod beacon firmware: LD2450 frames parsed on the pod, targets sent
+  to the viewer over ESP-NOW at 10 Hz, heartbeat packet if the sensor
+  goes quiet. Viewer MAC lives in local `config_local.h`, never committed.
+- Viewer v19: v15 thermal renderer fed by real ESP-NOW packets
+  instead of demo targets. Red outer ring = no link for 2 s.
+  Viewer renders at about 8 fps (full-frame panel transfer).
+- Result: dot on the handheld moves with a real person in front of
+  the sensor. Dot is not constant by design — sweep-reveal fade
+  cools it out between sweeps — plus sensor target flicker.
+- Delivery hiccup: chat replies carrying the sketch files were
+  repeatedly replaced by a generic refusal; attachments landed anyway.
+  Bug report filed with the Muse team.
+
 ## 2026-12-27 — One LD2450 live on the pod (milestone)
 
 - Sensor arrived without the JST ZH 1.5 mm 4-pin pigtail cable, so a

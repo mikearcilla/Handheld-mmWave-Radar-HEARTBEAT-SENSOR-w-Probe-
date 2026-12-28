@@ -1,6 +1,8 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#include <WiFi.h>
+#include <esp_now.h>
 #include <math.h>
 #include "Arduino_GFX_Library.h"
 #include "pin_config.h"
@@ -46,15 +48,16 @@ if(i>4)i=4;
 float f=x-i;
 return C565(s[i][0]+(s[i+1][0]-s[i][0])*f,s[i][1]+(s[i+1][1]-s[i][1])*f,s[i][2]+(s[i+1][2]-s[i][2])*f);
 }
-struct T{float phase,orbitR,speed,wob,wobSpeed;
-};
-
-T targets[]={{0,2.2,.25,.6,.7},{2.1,4.6,-.16,1,.45},{4,6.4,.10,.8,.30},{5.3,3.4,.35,1.4,.55},{1.2,7.1,-.07,.4,.25}};
-
-const int N=5,TL=18;
+struct __attribute__((packed)) Target { int16_t x; int16_t y; int16_t speed; };
+struct __attribute__((packed)) Packet { uint32_t seq; uint8_t count; Target t[3]; };
+volatile Packet rxPkt; volatile bool rxNew=false; volatile uint32_t rxAt=0;
+void onRecv(const esp_now_recv_info_t* info,const uint8_t* data,int len){
+  if(len==(int)sizeof(Packet)){ memcpy((void*)&rxPkt,data,len); rxNew=true; rxAt=millis(); }
+}
+const int N=3,TL=18;
 int16_t tx[N][TL],ty[N][TL];
 int head=0;
-
+Packet cur; bool havePkt=false;
 void setup(){Serial.begin(115200);
 delay(500);
 Serial.println("STEP 1: setup started");
@@ -70,9 +73,12 @@ for(int i=0;
 i<N;
 i++)for(int j=0;
 j<TL;
-j++){tx[i][j]=CX;
-ty[i][j]=CY;
-}Serial.println("STEP 5: Radar demo running (v15 blended glow, no black holes, smooth sweep)");
+j++){tx[i][j]=-100;
+ty[i][j]=-100;
+}WiFi.mode(WIFI_STA); WiFi.disconnect();
+if(esp_now_init()!=ESP_OK) Serial.println("ESP-NOW init FAILED");
+esp_now_register_recv_cb(onRecv);
+Serial.println("STEP 5: Radar LIVE running (v19 ESP-NOW receiver, fps counter fixed)");
 }
 void loop(){uint32_t last=0;
 uint32_t now=millis();
@@ -104,46 +110,37 @@ line(CX+sinf(a)*inner,CY-cosf(a)*inner,CX+sinf(a)*RING_R,CY-cosf(a)*RING_R,green
 float pp=(now%5000)/5000.0f; // 70% slower sweep: 1.5s -> 5.0s
 for(int k=-4;k<=4;k++){float rr=pp*RADAR_R+k;if(rr<1)continue;float a=1.0f-abs(k)/5.0f;circle(CX,CY,(int)rr,C565(60*a,255*a,120*a));}
 
-head=(head+1)%TL;
-float sec=now/1000.0f;
-
-
-
-for(int i=0;
-i<N;
-i++){float ang=targets[i].phase+sec*targets[i].speed;
-float rad=targets[i].orbitR+sinf(sec*targets[i].wobSpeed+targets[i].phase)*targets[i].wob;
-if(rad<0.4f)rad=0.4f;
-if(rad>7.8f)rad=7.8f;
-int x=CX+(int)(sinf(ang)*rad/8.0f*RADAR_R);
-int y=CY-(int)(cosf(ang)*rad/8.0f*RADAR_R);
-float sinceHit=pp-rad/8.0f;
-if(sinceHit<0)sinceHit+=1.0f;
-float heat=sinceHit*5000.0f/3500.0f;
-if(heat>1.0f)heat=1.0f;
-tx[i][head]=x;
-ty[i][head]=y;
-int qx=x,qy=y;
-for(int j=1;
-j<TL;
-j++){int idx=(head-j+TL)%TL;
-float th=heat+0.2f+j/(float)TL*0.6f;
-if(th>=1.0f)break;
-uint16_t c=thermal(th);
-line(qx,qy,tx[i][idx],ty[i][idx],c);
-fillCircle(tx[i][idx],ty[i][idx],4,c);
-qx=tx[i][idx];
-qy=ty[i][idx];
-}if(heat<1.0f){glow(x,y,18,thermal(heat+0.3f),0.55f*(1.0f-heat));fillCircle(x,y,7,thermal(heat+0.15f));fillCircle(x,y,4,thermal(heat));}
+bool fresh=false;
+if(rxNew){ noInterrupts(); memcpy(&cur,(void*)&rxPkt,sizeof(Packet)); rxNew=false; interrupts(); havePkt=true; fresh=true; }
+bool linkAlive = havePkt && (now-rxAt<2000);
+if(!linkAlive){ circle(CX,CY,RING_R-4,C565(255,60,60)); }
+if(fresh){
+  head=(head+1)%TL;
+  for(int i=0;i<N;i++){
+    if(i<cur.count){ tx[i][head]=CX+cur.t[i].x*RADAR_R/8000; ty[i][head]=CY-cur.t[i].y*RADAR_R/8000; }
+    else { tx[i][head]=-100; ty[i][head]=-100; }
+  }
+}
+if(linkAlive) for(int i=0;i<cur.count && i<N;i++){
+  int x=CX+cur.t[i].x*RADAR_R/8000;
+  int y=CY-cur.t[i].y*RADAR_R/8000;
+  float rad=sqrtf((float)cur.t[i].x*cur.t[i].x+(float)cur.t[i].y*cur.t[i].y)/1000.0f;
+  float sinceHit=pp-rad/8.0f; if(sinceHit<0)sinceHit+=1.0f;
+  float heat=sinceHit*5000.0f/3500.0f; if(heat>1.0f)heat=1.0f;
+  int qx=x,qy=y;
+  for(int j=1;j<TL;j++){int idx=(head-j+TL)%TL;
+    if(tx[i][idx]<-50){qx=-100;continue;}
+    float th=heat+0.2f+j/(float)TL*0.6f; if(th>=1.0f)break;
+    uint16_t c=thermal(th);
+    if(qx>-50) line(qx,qy,tx[i][idx],ty[i][idx],c);
+    fillCircle(tx[i][idx],ty[i][idx],4,c);
+    qx=tx[i][idx]; qy=ty[i][idx];
+  }
+  if(heat<1.0f){glow(x,y,18,thermal(heat+0.3f),0.55f*(1.0f-heat));fillCircle(x,y,7,thermal(heat+0.15f));fillCircle(x,y,4,thermal(heat));}
 }
 fillCircle(CX,CY,3,green);
 
 gfx->draw16bitRGBBitmap(0,0,fb,W,H);
 
-int frames=0;
-frames++;
-uint32_t win=0;
-if(now-win>2000){Serial.printf("fps: %.1f\n",frames*1000.0f/(now-win));
-frames=0;
-win=now;
-}}
+static int frames=0; static uint32_t win=0; frames++; if(now-win>2000){Serial.printf("fps: %.1f",frames*1000.0f/(now-win)); frames=0; win=now; Serial.println();}
+}
