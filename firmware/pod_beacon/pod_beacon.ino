@@ -39,7 +39,7 @@ void loop(){
       }
       esp_now_send(VIEWER_MAC,(uint8_t*)&p,sizeof(p));
       lastSend=millis();
-      Serial.printf("sent seq=%lu targets=%d\n",(unsigned long)seq,p.count);
+      Serial.printf("sent seq=%lu targets=%d",(unsigned long)seq,p.count); for(int i=0;i<p.count;i++) Serial.printf("  [%d x=%d y=%d]",i,p.t[i].x,p.t[i].y); Serial.println();
     }
   }
   if(millis()-lastSend>500){ // heartbeat so viewer knows link is alive even with no frames

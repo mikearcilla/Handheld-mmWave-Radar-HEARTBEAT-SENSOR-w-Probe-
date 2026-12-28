@@ -1,5 +1,16 @@
 # Build Log
 
+## 2026-12-27 — Dot flashing fixed (viewer v23)
+
+- Symptom: live dot flashed irregularly while lit; sensor and link
+  data were clean (stable coordinates, steady packet sequence).
+- Root cause: unsigned age subtraction. A packet arriving mid-frame
+  has a timestamp after frame start, so now-rxAt wrapped to about
+  4294967265, the link check failed, and the dot was skipped that
+  frame. Fix: signed difference, (int32_t)(now-rxAt) < 2000.
+- Also in v21-v23: proper critical-section locking for the receive
+  callback, dot brightness floor, slower cooling, bigger core.
+
 ## 2026-12-27 — First live dot on the handheld (milestone)
 
 - Pod beacon firmware: LD2450 frames parsed on the pod, targets sent

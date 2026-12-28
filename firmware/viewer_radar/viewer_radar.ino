@@ -50,9 +50,9 @@ return C565(s[i][0]+(s[i+1][0]-s[i][0])*f,s[i][1]+(s[i+1][1]-s[i][1])*f,s[i][2]+
 }
 struct __attribute__((packed)) Target { int16_t x; int16_t y; int16_t speed; };
 struct __attribute__((packed)) Packet { uint32_t seq; uint8_t count; Target t[3]; };
-volatile Packet rxPkt; volatile bool rxNew=false; volatile uint32_t rxAt=0;
+Packet rxPkt; volatile bool rxNew=false; volatile uint32_t rxAt=0; portMUX_TYPE rxMux=portMUX_INITIALIZER_UNLOCKED;
 void onRecv(const esp_now_recv_info_t* info,const uint8_t* data,int len){
-  if(len==(int)sizeof(Packet)){ memcpy((void*)&rxPkt,data,len); rxNew=true; rxAt=millis(); }
+  if(len==(int)sizeof(Packet)){ portENTER_CRITICAL(&rxMux); memcpy(&rxPkt,data,len); rxNew=true; rxAt=millis(); portEXIT_CRITICAL(&rxMux); }
 }
 const int N=3,TL=18;
 int16_t tx[N][TL],ty[N][TL];
@@ -78,7 +78,7 @@ ty[i][j]=-100;
 }WiFi.mode(WIFI_STA); WiFi.disconnect();
 if(esp_now_init()!=ESP_OK) Serial.println("ESP-NOW init FAILED");
 esp_now_register_recv_cb(onRecv);
-Serial.println("STEP 5: Radar LIVE running (v19 ESP-NOW receiver, fps counter fixed)");
+Serial.println("STEP 5: Radar LIVE running (v23 linkAlive signed-age fix)");
 }
 void loop(){uint32_t last=0;
 uint32_t now=millis();
@@ -111,8 +111,9 @@ float pp=(now%5000)/5000.0f; // 70% slower sweep: 1.5s -> 5.0s
 for(int k=-4;k<=4;k++){float rr=pp*RADAR_R+k;if(rr<1)continue;float a=1.0f-abs(k)/5.0f;circle(CX,CY,(int)rr,C565(60*a,255*a,120*a));}
 
 bool fresh=false;
-if(rxNew){ noInterrupts(); memcpy(&cur,(void*)&rxPkt,sizeof(Packet)); rxNew=false; interrupts(); havePkt=true; fresh=true; }
-bool linkAlive = havePkt && (now-rxAt<2000);
+if(rxNew){ portENTER_CRITICAL(&rxMux); memcpy(&cur,&rxPkt,sizeof(Packet)); rxNew=false; portEXIT_CRITICAL(&rxMux); havePkt=true; fresh=true; }
+bool linkAlive = havePkt && ((int32_t)(now-rxAt)<2000);
+static uint32_t dbg=0; if(now-dbg>1000){dbg=now; Serial.printf("rx seq=%lu count=%d x=%d y=%d age=%lu\n",(unsigned long)cur.seq,cur.count,cur.count?cur.t[0].x:0,cur.count?cur.t[0].y:0,(unsigned long)(now-rxAt));}
 if(!linkAlive){ circle(CX,CY,RING_R-4,C565(255,60,60)); }
 if(fresh){
   head=(head+1)%TL;
@@ -126,7 +127,7 @@ if(linkAlive) for(int i=0;i<cur.count && i<N;i++){
   int y=CY-cur.t[i].y*RADAR_R/8000;
   float rad=sqrtf((float)cur.t[i].x*cur.t[i].x+(float)cur.t[i].y*cur.t[i].y)/1000.0f;
   float sinceHit=pp-rad/8.0f; if(sinceHit<0)sinceHit+=1.0f;
-  float heat=sinceHit*5000.0f/3500.0f; if(heat>1.0f)heat=1.0f;
+  float heat=sinceHit*5000.0f/4200.0f; if(heat>1.0f)heat=1.0f;
   int qx=x,qy=y;
   for(int j=1;j<TL;j++){int idx=(head-j+TL)%TL;
     if(tx[i][idx]<-50){qx=-100;continue;}
@@ -136,7 +137,7 @@ if(linkAlive) for(int i=0;i<cur.count && i<N;i++){
     fillCircle(tx[i][idx],ty[i][idx],4,c);
     qx=tx[i][idx]; qy=ty[i][idx];
   }
-  if(heat<1.0f){glow(x,y,18,thermal(heat+0.3f),0.55f*(1.0f-heat));fillCircle(x,y,7,thermal(heat+0.15f));fillCircle(x,y,4,thermal(heat));}
+  { float dh=heat>0.85f?0.85f:heat; glow(x,y,20,thermal(dh+0.15f),0.65f*(1.0f-dh*0.7f));fillCircle(x,y,8,thermal(dh+0.1f));fillCircle(x,y,5,thermal(dh));}
 }
 fillCircle(CX,CY,3,green);
 
