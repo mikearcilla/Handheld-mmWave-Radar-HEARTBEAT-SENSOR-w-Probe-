@@ -1,5 +1,12 @@
 # Build Log
 
+## 2026-12-28 — Target counter on the pod
+
+- 5011AS single-digit 7-segment display (common cathode) driven by
+  an SN74HC595 shift register from pod GPIO4/5/6, 220 ohm per segment.
+- Pod firmware shows live target count on the digit, updated every
+  packet. Wiring and pinout diagrams in images/.
+
 ## 2026-12-27 — Dot flashing fixed (viewer v23)
 
 - Symptom: live dot flashed irregularly while lit; sensor and link
