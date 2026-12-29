@@ -1,5 +1,26 @@
 # Build Log
 
+## 2026-12-28 — Three sensors live, 360° fusion
+
+- WCMCU-752 (SC16IS752) dual-UART expander wired over SPI
+  (Serial Peripheral Interface): CS GPIO10, MOSI GPIO11, SCLK GPIO12,
+  MISO GPIO13; I2C/SPI and SDA/VSS pins grounded for SPI mode.
+- Expander crystal is 1.8432 MHz, capping baud at 115200, so all
+  three LD2450 sensors were reconfigured from 256000 to 115200 baud
+  (persistent setting, command word 0x00A1, index 5). Sensor 1 direct
+  on GPIO17/18, sensors 2/3 on expander channels A/B.
+- Firmware: sector gating (each sensor accepted within ±60° of its
+  normal), 70 cm duplicate merge, 40 mm origin offset, rotation
+  0° / -120° / +120° (sensor 2 counterclockwise from sensor 1),
+  15 s static-ghost filter across 9 tracks, 9-target ESP-NOW packet.
+- Interim mount: sensors taped (medical tape) around an inverted
+  medium coffee cup at 120° spacing. Final beacon gets a custom PCB
+  (printed circuit board) and printed enclosure housing all electronics.
+- Duplicate dots in a cluttered room traced to multipath reflections
+  off tech equipment, not wiring or transforms. Range gate deferred.
+- Viewer: forward marker (sensor 1 direction = top of display).
+
+
 ## 2026-12-28 — Target counter on the pod
 
 - 5011AS single-digit 7-segment display (common cathode) driven by

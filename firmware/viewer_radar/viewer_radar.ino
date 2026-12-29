@@ -49,12 +49,12 @@ float f=x-i;
 return C565(s[i][0]+(s[i+1][0]-s[i][0])*f,s[i][1]+(s[i+1][1]-s[i][1])*f,s[i][2]+(s[i+1][2]-s[i][2])*f);
 }
 struct __attribute__((packed)) Target { int16_t x; int16_t y; int16_t speed; };
-struct __attribute__((packed)) Packet { uint32_t seq; uint8_t count; Target t[3]; };
+struct __attribute__((packed)) Packet { uint32_t seq; uint8_t count; Target t[9]; };
 Packet rxPkt; volatile bool rxNew=false; volatile uint32_t rxAt=0; portMUX_TYPE rxMux=portMUX_INITIALIZER_UNLOCKED;
 void onRecv(const esp_now_recv_info_t* info,const uint8_t* data,int len){
   if(len==(int)sizeof(Packet)){ portENTER_CRITICAL(&rxMux); memcpy(&rxPkt,data,len); rxNew=true; rxAt=millis(); portEXIT_CRITICAL(&rxMux); }
 }
-const int N=3,TL=18;
+const int N=9,TL=18;
 int16_t tx[N][TL],ty[N][TL];
 int head=0;
 Packet cur; bool havePkt=false;
@@ -78,7 +78,7 @@ ty[i][j]=-100;
 }WiFi.mode(WIFI_STA); WiFi.disconnect();
 if(esp_now_init()!=ESP_OK) Serial.println("ESP-NOW init FAILED");
 esp_now_register_recv_cb(onRecv);
-Serial.println("STEP 5: Radar LIVE running (v23 linkAlive signed-age fix)");
+Serial.println("STEP 5: Radar LIVE running (v26 all-target debug)");
 }
 void loop(){uint32_t last=0;
 uint32_t now=millis();
@@ -113,7 +113,7 @@ for(int k=-4;k<=4;k++){float rr=pp*RADAR_R+k;if(rr<1)continue;float a=1.0f-abs(k
 bool fresh=false;
 if(rxNew){ portENTER_CRITICAL(&rxMux); memcpy(&cur,&rxPkt,sizeof(Packet)); rxNew=false; portEXIT_CRITICAL(&rxMux); havePkt=true; fresh=true; }
 bool linkAlive = havePkt && ((int32_t)(now-rxAt)<2000);
-static uint32_t dbg=0; if(now-dbg>1000){dbg=now; Serial.printf("rx seq=%lu count=%d x=%d y=%d age=%lu\n",(unsigned long)cur.seq,cur.count,cur.count?cur.t[0].x:0,cur.count?cur.t[0].y:0,(unsigned long)(now-rxAt));}
+static uint32_t dbg=0; if(now-dbg>1000){dbg=now; Serial.printf("rx seq=%lu count=%d",(unsigned long)cur.seq,cur.count); for(int i=0;i<cur.count;i++)Serial.printf(" [%d,%d]",cur.t[i].x,cur.t[i].y); Serial.println();}
 if(!linkAlive){ circle(CX,CY,RING_R-4,C565(255,60,60)); }
 if(fresh){
   head=(head+1)%TL;
@@ -140,6 +140,9 @@ if(linkAlive) for(int i=0;i<cur.count && i<N;i++){
   { float dh=heat>0.85f?0.85f:heat; glow(x,y,20,thermal(dh+0.15f),0.65f*(1.0f-dh*0.7f));fillCircle(x,y,8,thermal(dh+0.1f));fillCircle(x,y,5,thermal(dh));}
 }
 fillCircle(CX,CY,3,green);
+// forward marker: sensor 1 / arrow direction = top of display
+for(int i=0;i<14;i++) line(CX-i,CY-RING_R+14,CX+i,CY-RING_R+14,C565(255,255,255));
+line(CX,CY-RING_R+2,CX,CY-RING_R+16,C565(255,255,255));
 
 gfx->draw16bitRGBBitmap(0,0,fb,W,H);
 

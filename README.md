@@ -66,7 +66,7 @@ is required.
 - [x] Radar draw engine with demo dots (thermal theme, sweep-reveal fade)
 - [x] One LD2450 wired to the pod and verified over serial
 - [x] Pod-to-viewer ESP-NOW link with one sensor
-- [ ] Three-sensor 360° fusion
+- [x] Three-sensor 360° fusion (2026-12-28)
 - [ ] Magnetometer and true-north arrow
 - [ ] Enclosure and final power packaging
 
